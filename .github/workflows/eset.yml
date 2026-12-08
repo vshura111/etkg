@@ -104,7 +104,13 @@ jobs:
 
             echo "### Account result" >> "$GITHUB_STEP_SUMMARY"
             if compgen -G "./*ACCOUNTS.txt" > /dev/null; then
+              actual=$(awk '/^[[:space:]]*Account Email:[[:space:]]*[^[:space:]]/ {n++} END {print n+0}' ./*ACCOUNTS.txt)
+              echo "Requested: $ACCOUNT; completed: $actual" >> "$GITHUB_STEP_SUMMARY"
               cat ./*ACCOUNTS.txt >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$actual" -ne "$ACCOUNT" ]]; then
+                echo "::error::Incomplete account output: requested $ACCOUNT, completed $actual."
+                exit 1
+              fi
             else
               echo "❌ No ACCOUNTS.txt file was generated. The generator did not complete successfully." >> "$GITHUB_STEP_SUMMARY"
               echo "::error::No account output was generated. Check the generator log above; the selected mail provider may have failed."
@@ -117,7 +123,13 @@ jobs:
 
             echo -e "\n### Key result" >> "$GITHUB_STEP_SUMMARY"
             if compgen -G "./*KEYS.txt" > /dev/null; then
+              actual=$(awk '/^[[:space:]]*License Key:[[:space:]]*[^[:space:]]/ {n++} END {print n+0}' ./*KEYS.txt)
+              echo "Requested: $KEY; completed: $actual" >> "$GITHUB_STEP_SUMMARY"
               cat ./*KEYS.txt >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$actual" -ne "$KEY" ]]; then
+                echo "::error::Incomplete key output: requested $KEY, completed $actual."
+                exit 1
+              fi
             else
               echo "❌ No KEYS.txt file was generated. The generator did not complete successfully." >> "$GITHUB_STEP_SUMMARY"
               echo "::error::No key output was generated. Check the generator log above; the selected mail provider may have failed."
@@ -149,7 +161,13 @@ jobs:
             "### Account result" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             $accountFiles = @(Get-ChildItem -Path . -Filter "*ACCOUNTS.txt" -File -ErrorAction SilentlyContinue)
             if ($accountFiles.Count -gt 0) {
+              $actual = @(Select-String -Path $accountFiles.FullName -Pattern '^\s*Account Email:\s*\S').Count
+              "Requested: $ACCOUNT; completed: $actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
               Get-Content -Path $accountFiles.FullName | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+              if ($actual -ne [int]$ACCOUNT) {
+                Write-Error "Incomplete account output: requested $ACCOUNT, completed $actual."
+                exit 1
+              }
             }
             else {
               "❌ No ACCOUNTS.txt file was generated. The generator did not complete successfully." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
@@ -168,7 +186,13 @@ jobs:
             "`n### Key result" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             $keyFiles = @(Get-ChildItem -Path . -Filter "*KEYS.txt" -File -ErrorAction SilentlyContinue)
             if ($keyFiles.Count -gt 0) {
+              $actual = @(Select-String -Path $keyFiles.FullName -Pattern '^\s*License Key:\s*\S').Count
+              "Requested: $KEY; completed: $actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
               Get-Content -Path $keyFiles.FullName | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+              if ($actual -ne [int]$KEY) {
+                Write-Error "Incomplete key output: requested $KEY, completed $actual."
+                exit 1
+              }
             }
             else {
               "❌ No KEYS.txt file was generated. The generator did not complete successfully." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
